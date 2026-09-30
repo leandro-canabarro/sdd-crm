@@ -1,0 +1,52 @@
+.ui-shell-header { background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.ui-shell-bar { max-width: 1120px; margin: 0 auto; padding: var(--space-3) var(--space-5); display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
+.ui-shell-brand { font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+.ui-shell-tagline { color: var(--color-ink-muted); font-size: 13px; }
+.ui-shell-main { max-width: 1120px; margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-5); }
+.ui-grid { display: grid; gap: var(--space-5); align-items: start; }
+.ui-shell-main, .ui-grid, .ui-grid > *, .ui-panel, .ui-field, .ui-list, .ui-item, .ui-item > * { min-inline-size: 0; }
+@media (min-width: 960px) { .ui-grid--split { grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); } }
+
+.ui-panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius); padding: var(--space-5); display: grid; gap: var(--space-4); overflow-wrap: anywhere; }
+.ui-panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.ui-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.ui-link { color: var(--color-accent); text-underline-offset: 3px; }
+
+.ui-button { font: 600 15px/1.2 var(--font-ui); padding: 10px 16px; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; min-height: 44px; max-inline-size: 100%; }
+.ui-button--primary { background: var(--color-accent); color: #fff; }
+.ui-button--primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+.ui-button--secondary { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-ink-muted); }
+.ui-button--secondary:hover:not(:disabled) { background: var(--color-bg); }
+.ui-button--danger { background: var(--color-danger-ink); color: #fff; }
+.ui-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.ui-button[aria-busy='true'] { cursor: progress; }
+
+.ui-field { display: grid; gap: var(--space-1); }
+.ui-field-label { font-weight: 600; font-size: 14px; }
+.ui-field-hint { color: var(--color-ink-muted); font-size: 13px; }
+.ui-field-error { color: var(--color-danger-ink); font-size: 13px; font-weight: 600; }
+.ui-input { font: inherit; font-size: 16px; width: 100%; min-inline-size: 0; padding: 9px 12px; min-height: 44px; border: 1px solid var(--color-ink-muted); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); caret-color: var(--color-accent); }
+.ui-input::placeholder { color: var(--color-ink-muted); }
+.ui-input[aria-invalid='true'] { border-color: var(--color-danger-ink); }
+textarea.ui-input { min-height: 88px; resize: vertical; }
+
+.ui-list { display: grid; }
+.ui-item { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: 1px solid var(--color-line); }
+.ui-item:first-child { border-top: 0; padding-top: 0; }
+.ui-item-title { font-weight: 600; }
+.ui-item-meta { color: var(--color-ink-muted); font-size: 13px; }
+
+.ui-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.ui-badge--neutral { background: var(--color-line); color: var(--color-ink); }
+.ui-badge--info { background: var(--color-info-bg); color: var(--color-info-ink); }
+.ui-badge--success { background: var(--color-success-bg); color: var(--color-success-ink); }
+.ui-badge--warning { background: var(--color-warning-bg); color: var(--color-warning-ink); }
+.ui-badge--danger { background: var(--color-danger-bg); color: var(--color-danger-ink); }
+
+.ui-alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius); font-weight: 600; }
+.ui-alert--error { background: var(--color-danger-bg); color: var(--color-danger-ink); }
+.ui-alert--info { background: var(--color-info-bg); color: var(--color-info-ink); }
+.ui-alert--success { background: var(--color-success-bg); color: var(--color-success-ink); }
+
+.ui-empty { color: var(--color-ink-muted); display: grid; gap: var(--space-2); padding: var(--space-4) 0; }
+.ui-empty strong { color: var(--color-ink); }

@@ -1,0 +1,138 @@
+name: Step 0
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: start-exercise
+  cancel-in-progress: false
+
+jobs:
+  check_existing:
+    if: ${{ !github.event.repository.is_template && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+    outputs:
+      exists: ${{ steps.issue.outputs.exists }}
+    steps:
+      - name: Não criar outra jornada ao reiniciar o Step 0
+        id: issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          count=$(gh api "repos/$GH_REPO/issues?state=all&per_page=100" --paginate --slurp \
+            --jq '[.[][] | select(.pull_request == null and .title == "Sua jornada: Nexo CRM" and .user.login == "github-actions[bot]")] | length')
+          if [ "$count" -gt 0 ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::A jornada já existe. Retome a última lição; para publicação parcial, reexecute apenas os jobs que falharam na execução original."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  start_exercise:
+    needs: [check_existing]
+    if: needs.check_existing.outputs.exists == 'false'
+    uses: skills/exercise-toolkit/.github/workflows/start-exercise.yml@v0.8.1
+    with:
+      exercise-title: Nexo CRM
+      issue-title-prefix: "Sua jornada: "
+      intro-message: "Construa o Nexo CRM — do primeiro contato ao negócio fechado — seguindo a metodologia Spec-Driven Development. Prepare seu Codespace e acompanhe as etapas nos comentários."
+
+  post_setup_content:
+    needs: [start_exercise]
+    runs-on: ubuntu-latest
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.start_exercise.outputs.issue-number }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Localizar preparação do Codespace
+        id: setup
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- nexo:lesson:setup -->"
+      - name: Publicar preparação do Codespace
+        if: steps.setup.outputs.comment-id == ''
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: .github/steps/0-setup.md
+          vars: |
+            full_repo_name: ${{ github.repository }}
+
+  check_starter:
+    needs: [start_exercise]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - name: Validar entrega inicial no navegador
+        run: npm run test:e2e
+        env:
+          WORKSHOP_STEP: "0"
+
+  post_next_step_content:
+    needs: [start_exercise, post_setup_content, check_starter]
+    runs-on: ubuntu-latest
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.start_exercise.outputs.issue-number }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Localizar primeira etapa
+        id: lesson
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- nexo:lesson:1 -->"
+      - name: Publicar primeira etapa
+        if: steps.lesson.outputs.comment-id == ''
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: .github/steps/1-spec.md
+      - name: Conferir se a jornada já avançou
+        id: later
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- nexo:lesson:2 -->"
+      - name: Habilitar primeira etapa
+        if: steps.later.outputs.comment-id == ''
+        run: |
+          gh workflow enable "Step 1"
+          test "$(gh api "repos/$ISSUE_REPOSITORY/actions/workflows/1-spec.yml" --jq .state)" = active

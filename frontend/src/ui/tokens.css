@@ -1,0 +1,43 @@
+:root {
+  --color-bg: #f6f5f2;
+  --color-surface: #ffffff;
+  --color-ink: #1d2430;
+  --color-ink-muted: #4f5a6b;
+  --color-line: #d9d6ce;
+  --color-accent: #0b5d56;
+  --color-accent-hover: #084a44;
+  --color-focus: #b45309;
+  --color-info-bg: #e4eefb;
+  --color-info-ink: #173a6b;
+  --color-success-bg: #dff3e7;
+  --color-success-ink: #14532d;
+  --color-warning-bg: #fdf0d2;
+  --color-warning-ink: #6b3f00;
+  --color-danger-bg: #fbe4e2;
+  --color-danger-ink: #8a1c14;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --radius: 8px;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 400 15px/1.55 var(--font-ui);
+  color: var(--color-ink);
+  background: var(--color-bg);
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+h2 { font-size: 18px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+ul { margin: 0; padding: 0; list-style: none; }
+::selection { background: var(--color-accent); color: #fff; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }

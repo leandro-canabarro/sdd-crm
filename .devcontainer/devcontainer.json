@@ -1,0 +1,15 @@
+{
+  "name": "Nexo CRM",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Nexo CRM", "onAutoForward": "notify", "visibility": "private" }
+  },
+  "postCreateCommand": "npm ci && npx playwright install --with-deps chromium",
+  "customizations": {
+    "vscode": {
+      "extensions": ["GitHub.copilot", "GitHub.copilot-chat"],
+      "settings": { "editor.formatOnSave": true }
+    }
+  }
+}

@@ -1,0 +1,176 @@
+name: Step 3
+
+on:
+  push:
+    branches: [feature/orcamentos-acompanhamento]
+    # Qualquer arquivo: inclui specs, testes e configurações sem lacunas de validação.
+    paths: ['**']
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: step-3
+  cancel-in-progress: false
+
+jobs:
+  find_exercise:
+    if: >-
+      !github.event.repository.is_template &&
+      github.ref == 'refs/heads/feature/orcamentos-acompanhamento' &&
+      github.event.deleted == false
+    uses: skills/exercise-toolkit/.github/workflows/find-exercise-issue.yml@v0.8.1
+    with:
+      issue-title-text: "Sua jornada: Nexo CRM"
+
+  check_step_work:
+    name: Validar etapa 3
+    needs: [find_exercise]
+    runs-on: ubuntu-latest
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.find_exercise.outputs.issue-number }}
+      WORKSHOP_STEP: "3"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: feedback
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- nexo:feedback:3 -->"
+          direction: last
+      - name: Verificando trabalho
+        id: checking
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-id: ${{ steps.feedback.outputs.comment-id }}
+          edit-mode: replace
+          body: |
+            <!-- nexo:feedback:3 -->
+            ## Etapa 3 — verificando trabalho
+            Acompanhe a execução na aba Actions. O resultado será atualizado aqui.
+      - uses: actions/setup-node@v4
+        id: node
+        continue-on-error: true
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Validar artefatos SDD (.specs)
+        id: spec
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-specs.mjs --step 3
+      - name: Instalar dependências
+        id: dependencies
+        if: steps.node.outcome == 'success'
+        continue-on-error: true
+        run: npm ci
+      - name: Verificar tipos
+        id: types
+        if: steps.dependencies.outcome == 'success'
+        continue-on-error: true
+        run: npm run typecheck
+      - name: Executar testes básicos
+        id: unit
+        if: steps.dependencies.outcome == 'success'
+        continue-on-error: true
+        run: npm test
+      - name: Compilar aplicação
+        id: build
+        if: steps.dependencies.outcome == 'success'
+        continue-on-error: true
+        run: npm run build
+      - name: Preparar Chromium
+        id: browser
+        if: steps.dependencies.outcome == 'success'
+        continue-on-error: true
+        run: npx playwright install --with-deps chromium
+      - name: Validar critérios cumulativos da API
+        id: api
+        if: steps.dependencies.outcome == 'success'
+        continue-on-error: true
+        run: npm run test:acceptance
+      - name: Validar critérios cumulativos no navegador
+        id: e2e
+        if: steps.dependencies.outcome == 'success' && steps.browser.outcome == 'success'
+        continue-on-error: true
+        run: npm run test:e2e
+      - name: Publicar resultado
+        if: always() && steps.checking.outcome == 'success'
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-id: ${{ steps.checking.outputs.comment-id }}
+          edit-mode: replace
+          file: .github/steps/feedback.md
+          vars: |
+            step_number: 3
+            results: ${{ toJSON(steps) }}
+            run_url: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: Guardar diagnóstico
+        if: always() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-etapa-3
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Falhar se a validação falhou
+        if: >-
+          always() && (steps.spec.outcome != 'success' || steps.node.outcome != 'success' ||
+          steps.dependencies.outcome != 'success' || steps.types.outcome != 'success' ||
+          steps.unit.outcome != 'success' || steps.build.outcome != 'success' ||
+          steps.browser.outcome != 'success' || steps.api.outcome != 'success' || steps.e2e.outcome != 'success')
+        run: exit 1
+
+  post_next_step_content:
+    needs: [find_exercise, check_step_work]
+    runs-on: ubuntu-latest
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.find_exercise.outputs.issue-number }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Localizar próxima lição
+        id: lesson
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- nexo:lesson:4 -->"
+      - name: Conferir se a jornada já avançou além desta publicação
+        id: later
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- nexo:lesson:5 -->"
+      - name: Publicar próxima etapa
+        if: steps.lesson.outputs.comment-id == '' && steps.later.outputs.comment-id == ''
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: .github/steps/4-follow-up.md
+      - name: Habilitar próxima etapa antes de desabilitar a atual
+        if: steps.later.outputs.comment-id == ''
+        run: |
+          gh workflow enable "Step 4"
+          test "$(gh api "repos/$ISSUE_REPOSITORY/actions/workflows/4-follow-up.yml" --jq .state)" = active
+      - name: Desabilitar etapa atual
+        run: gh workflow disable "Step 3"
